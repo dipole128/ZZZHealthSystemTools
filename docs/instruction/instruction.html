@@ -105,6 +105,12 @@
         color: var(--accent);
     }
 
+    .card h4 {
+        font-size: 1.05em;
+        margin: 18px 0 8px;
+        color: var(--text);
+    }
+
     .card p { margin: 10px 0; }
 
     ol, ul {
@@ -182,31 +188,32 @@
         header h1 { font-size: 1.5em; }
         .card h2 { font-size: 1.2em; }
     }
-	/* Картинки внутри карточек */
-	.card img.screenshot {
-		display: block;
-		max-width: 100%;
-		height: auto;
-		margin: 16px auto;
-		border-radius: 10px;
-		border: 1px solid #dde3e8;
-		box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-		cursor: zoom-in;
-		transition: transform 0.2s;
-	}
-	.card img.screenshot:hover {
-		transform: scale(1.01);
-	}
 
-	/* Подпись под картинкой */
-	.card .img-caption {
-		text-align: center;
-		font-size: 0.88em;
-		color: var(--text-light);
-		margin-top: -6px;
-		margin-bottom: 16px;
-		font-style: italic;
-	}	   
+    /* Картинки внутри карточек */
+    .card img.screenshot {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 16px auto;
+        border-radius: 10px;
+        border: 1px solid #dde3e8;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        cursor: zoom-in;
+        transition: transform 0.2s;
+    }
+    .card img.screenshot:hover {
+        transform: scale(1.01);
+    }
+
+    /* Подпись под картинкой */
+    .card .img-caption {
+        text-align: center;
+        font-size: 0.88em;
+        color: var(--text-light);
+        margin-top: -6px;
+        margin-bottom: 16px;
+        font-style: italic;
+    }
 </style>
 </head>
 <body>
@@ -282,21 +289,85 @@
 			<img src="images/7.png" alt="Вкладка 2 — Нажатие Готово" class="screenshot">
             <div class="note"><strong>Важно!</strong> Если не нажать <b>Готово</b>, костюм не сохранится.</div>
 
+            <h3>↩ Отмена шага</h3>
+            <p>Если вы случайно записали неправильное состояние (например, забыли нажать F10 перед «Сохранить шаг»), его можно отменить кнопкой <span class="btn-name">Отменить шаг</span> рядом с «Сохранить шаг».</p>
+            <ul>
+                <li>Нажимайте её <b>столько раз</b>, сколько шагов хотите отменить — вплоть до самого первого.</li>
+                <li>После отмены сделайте шаг заново (снова F10 → «Сохранить шаг»).</li>
+                <li><b>Важно:</b> отмена работает только для шагов <b>текущего костюма</b> (который вы сейчас создаёте), и только пока вы не нажали <span class="btn-name">Создать ещё костюм</span> или не очистили сессию.</li>
+                <li>Если костюм уже сохранён кнопкой <span class="btn-name">Готово</span> — отмена тоже работает, но чтобы изменения попали в файл, нужно нажать <span class="btn-name">Готово</span> ещё раз.</li>
+            </ul>
+
             <h3>🧹 Очистка неиспользуемых переменных</h3>
-            <p>После нажатия <span class="btn-name">Готово</span> программа проанализирует шаги и может предложить очистить неиспользуемые переменные (те, что не менялись от шага к шагу, например <code>$color</code>).</p>
+            <p>Очистка — это <b>отдельная кнопка</b> <span class="btn-name">Очистить переменные</span> на Вкладке 2. Она анализирует <b>все созданные костюмы сразу</b> и удаляет переменные, которые не меняются ни в одном из них (например, <code>$color</code>, если вы её не трогали).</p>
             <ul>
                 <li><b>Зачем?</b> Если оставить такую переменную — система здоровья «залочит» её на одном значении. Очистка убирает её из жёстких настроек, позволяя менять другими способами (Рандомайзером, горячими клавишами мода).</li>
-                <li><b>Что нажимать?</b>
-                    <ul>
-                        <li>Если создаёте <b>один костюм</b> — жмите <b>Да</b>, код станет чище.</li>
-                        <li>Если создаёте <b>несколько костюмов</b> для объединения — жмите <b>Нет</b>. Это сохранит единую структуру переменных, обеспечив стабильное объединение.</li>
-                    </ul>
-                </li>
+                <li><b>Когда нажимать?</b> Когда вы создали <b>все</b> костюмы и хотите финально почистить их. Если планируете создать ещё один костюм — лучше сначала доделать его, а очистку сделать в конце.</li>
+                <li><b>Как работает «общий список»:</b> переменная считается используемой, если меняется <b>хотя бы в одном</b> костюме. Это позволяет не сломать разные костюмы, у которых часть переменных пересекается.</li>
             </ul>
+            <p><b>Совет:</b> если вы сомневаетесь — не нажимайте очистку. Она не обязательна, файлы работают и без неё, просто содержат «мусорные» строки.</p>
 
             <p>Для нового костюма нажмите <span class="btn-name">Создать ещё костюм</span> и повторите настройку. Не забудьте снова нажать <span class="btn-name">Готово</span>!</p>
 			<img src="images/8.png" alt="Вкладка 2 — Создание нового костюма" class="screenshot">
 			<img src="images/9.png" alt="Вкладка 2 — Новый костюм (шаг 2)" class="screenshot">
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">👁</span>Управление пресетами и предпросмотр</h2>
+            <p>После того как вы создали один или несколько костюмов, их можно <b>посмотреть, отредактировать и даже показать в игре</b> без перезапуска геймплея. Для этого на Вкладке 2 есть кнопка <span class="btn-name">Управление пресетами</span>.</p>
+            <img src="images/13.png" alt="Кнопка Управление пресетами" class="screenshot">
+
+            <h3>🔧 Что можно делать в окне</h3>
+            <p>Откроется отдельное окно с двумя панелями:</p>
+            <ul>
+                <li><b>Слева</b> — список всех костюмов и их шагов.</li>
+                <li><b>Справа</b> — таблица переменных выбранного шага.</li>
+            </ul>
+            <img src="images/14.png" alt="Окно управления пресетами" class="screenshot">
+            <p>В этом окне можно:</p>
+            <ul>
+                <li><b>Просмотреть</b> любой шаг любого костюма — просто кликните по нему слева, значения появятся справа.</li>
+                <li><b>Редактировать</b> значение переменной — двойной клик по значению в таблице, введите новое, нажмите Enter.</li>
+                <li><b>Добавить шаг</b> — кнопка <span class="btn-name">+ Шаг</span>. Создаётся копия последнего шага, которую можно отредактировать вручную. Удобно для простых модов с одной–двумя переменными.</li>
+                <li><b>Удалить шаг</b> — кнопка <span class="btn-name">− Шаг</span>. Остальные шаги автоматически перенумеруются.</li>
+                <li><b>Удалить костюм целиком</b> — кнопка <span class="btn-name">− Костюм</span>. Файл <code>outfit{N}.txt</code> удаляется с диска сразу.</li>
+            </ul>
+            <div class="note"><strong>Важно!</strong> Изменения (кроме удаления костюма) попадают в файлы только после нажатия <span class="btn-name">Сохранить изменения</span>. Если закрыть окно с несохранёнными правками — программа предупредит.</div>
+
+            <h3>🎮 Предпросмотр в игре</h3>
+            <p>Главная функция окна — <b>предпросмотр</b>. Он позволяет увидеть, как костюм выглядит в игре на выбранном шаге, без необходимости вручную менять переменные и перезапускать геймплей.</p>
+            <p><b>Как это работает:</b></p>
+            <ol>
+                <li>Выберите шаг или костюм слева.</li>
+                <li>Нажмите <span class="btn-name">▶ Предпросмотр</span>.</li>
+                <li>В игре нажмите <b>F10</b> — мод перечитает INI и применит состояние из превью.</li>
+                <li>Костюм в игре примет нужный вид.</li>
+                <li>Когда закончите — нажмите <span class="btn-name">⏹ Очистить предпросмотр</span>, чтобы вернуть INI в исходное состояние.</li>
+            </ol>
+
+            <h3>Два режима предпросмотра</h3>
+            <p>Режим зависит от того, <b>что именно</b> вы выбрали в левом списке:</p>
+
+            <h4>▸ Шаг (простой предпросмотр)</h4>
+            <p>Если выбран <b>отдельный шаг</b> (например, «Outfit 1 → Шаг 3»), в игре будет показано именно это состояние. Один шаг — одно состояние.</p>
+            <img src="images/15.png" alt="Простой предпросмотр" class="screenshot">
+
+            <h4>▸ Костюм целиком (цикл-предпросмотр)</h4>
+            <p>Если выбран <b>заголовок костюма</b> (например, «Outfit 1»), в игре можно будет <b>листать все шаги этого костюма по кнопкам</b>:</p>
+            <ul>
+                <li><b>Ctrl + Z</b> — следующий шаг (вперёд).</li>
+                <li><b>Ctrl + X</b> — предыдущий шаг (назад).</li>
+            </ul>
+            <img src="images/16.png" alt="Цикл-предпросмотр" class="screenshot">
+            <div class="tip"><strong>Совет:</strong> цикл-предпросмотр особенно удобен, когда вы хотите быстро пройтись по всем этапам разрушения костюма и проверить, что переходы выглядят естественно.</div>
+
+            <h3>🔄 Автоматическое переключение режима</h3>
+            <p>Если превью уже активно, то при клике в левом списке оно <b>автоматически обновится</b>:</p>
+            <ul>
+                <li>Кликнули на шаг → режим переключился на простой предпросмотр (один шаг).</li>
+                <li>Кликнули на заголовок костюма → режим переключился на цикл-предпросмотр (листание по кнопкам).</li>
+            </ul>
+            <p>То есть можно не закрывать окно и не перезапускать игру — просто кликать по разным шагам и смотреть результат.</p>
         </div>
 
         <div class="card">
@@ -409,21 +480,85 @@
                     <img src="images/7.png" alt="Tab 2 — Pressing Finish" class="screenshot">
             <div class="note"><strong>Important!</strong> If you don't click <b>Finish</b>, the outfit will not be saved.</div>
 
-            <h3>🧹 Cleaning Up Unused Variables</h3>
-            <p>After clicking <span class="btn-name">Finish</span>, the program analyzes your steps and may offer to clean up unused variables (those not changed between steps, e.g. <code>$color</code>).</p>
+            <h3>↩ Undo Step</h3>
+            <p>If you accidentally saved a wrong state (e.g., forgot to press F10 before "Save Step"), you can undo it with the <span class="btn-name">Undo Step</span> button next to "Save Step".</p>
             <ul>
-                <li><b>Why?</b> If left in, the health system will "lock" the variable to one value. Cleanup removes it from hardcoded health settings, letting you change it other ways (Randomizer, mod hotkeys).</li>
-                <li><b>What to click?</b>
-                    <ul>
-                        <li>If creating <b>one outfit</b> — click <b>Yes</b>, code becomes cleaner.</li>
-                        <li>If creating <b>multiple outfits</b> for merging — click <b>No</b>. This preserves a unified variable structure for stable merging.</li>
-                    </ul>
-                </li>
+                <li>Click it <b>as many times</b> as you want to undo steps — down to the very first one.</li>
+                <li>After undoing, redo the step (F10 → "Save Step").</li>
+                <li><b>Note:</b> undo only works for steps of the <b>current outfit</b>, and only until you press <span class="btn-name">Create New Outfit</span> or clear the session.</li>
+                <li>If the outfit was already saved with <span class="btn-name">Finish</span> — undo still works, but to apply the change to the file, press <span class="btn-name">Finish</span> again.</li>
             </ul>
 
+            <h3>🧹 Cleaning Up Unused Variables</h3>
+            <p>Cleanup is a <b>separate button</b> <span class="btn-name">Clean Variables</span> on Tab 2. It analyzes <b>all created outfits at once</b> and removes variables that don't change in any of them (e.g., <code>$color</code> if you never touched it).</p>
+            <ul>
+                <li><b>Why?</b> If left in, the health system will "lock" the variable to one value. Cleanup removes it from hardcoded health settings, letting you change it other ways (Randomizer, mod hotkeys).</li>
+                <li><b>When to click?</b> After you've created <b>all</b> outfits and want a final cleanup. If you plan to create another outfit — finish it first, then clean up.</li>
+                <li><b>How the "shared list" works:</b> a variable counts as used if it changes in <b>at least one</b> outfit. This keeps different outfits with overlapping variables safe.</li>
+            </ul>
+            <p><b>Tip:</b> if in doubt — skip cleanup. It's optional; files work fine without it, just contain some "junk" lines.</p>
+
             <p>To create another outfit — click <span class="btn-name">Create New Outfit</span> and repeat. Don't forget to click <span class="btn-name">Finish</span> again!</p>
-                    <img src="images/8.png" alt="Tab 2 — Creating new outfit" class="screenshot">                   
+                    <img src="images/8.png" alt="Tab 2 — Creating new outfit" class="screenshot">
                     <img src="images/9.png" alt="Tab 2 — New outfit (step 2)" class="screenshot">
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">👁</span>Preset Manager & Preview</h2>
+            <p>After creating one or more outfits, you can <b>view, edit, and even preview them in-game</b> without restarting gameplay. For this, use the <span class="btn-name">Manage presets</span> button on Tab 2.</p>
+            <img src="images/13.png" alt="Manage presets button" class="screenshot">
+
+            <h3>🔧 What you can do in the window</h3>
+            <p>A separate window with two panels will open:</p>
+            <ul>
+                <li><b>Left</b> — list of all outfits and their steps.</li>
+                <li><b>Right</b> — variable table for the selected step.</li>
+            </ul>
+            <img src="images/14.png" alt="Preset Manager window" class="screenshot">
+            <p>In this window you can:</p>
+            <ul>
+                <li><b>View</b> any step of any outfit — just click it on the left; values appear on the right.</li>
+                <li><b>Edit</b> a variable's value — double-click the value in the table, enter a new one, press Enter.</li>
+                <li><b>Add a step</b> — button <span class="btn-name">+ Step</span>. Creates a copy of the last step, which you can edit manually. Handy for simple mods with one or two variables.</li>
+                <li><b>Delete a step</b> — button <span class="btn-name">− Step</span>. Remaining steps are automatically renumbered.</li>
+                <li><b>Delete an entire outfit</b> — button <span class="btn-name">− Outfit</span>. The file <code>outfit{N}.txt</code> is deleted from disk immediately.</li>
+            </ul>
+            <div class="note"><strong>Important!</strong> Changes (except outfit deletion) are written to files only after clicking <span class="btn-name">Save changes</span>. If you close the window with unsaved edits, the program will warn you.</div>
+
+            <h3>🎮 In-game preview</h3>
+            <p>The main feature of the window is <b>preview</b>. It lets you see how an outfit looks in-game at a selected step, without manually changing variables and restarting gameplay.</p>
+            <p><b>How it works:</b></p>
+            <ol>
+                <li>Select a step or an outfit on the left.</li>
+                <li>Click <span class="btn-name">▶ Preview</span>.</li>
+                <li>In-game, press <b>F10</b> — the mod will reload the INI and apply the preview state.</li>
+                <li>The outfit in-game takes the desired look.</li>
+                <li>When done — click <span class="btn-name">⏹ Clear preview</span> to return the INI to its original state.</li>
+            </ol>
+
+            <h3>Two preview modes</h3>
+            <p>The mode depends on <b>what you select</b> in the left list:</p>
+
+            <h4>▸ Step (simple preview)</h4>
+            <p>If you select a <b>single step</b> (e.g., "Outfit 1 → Step 3"), the game will show exactly that state. One step — one state.</p>
+            <img src="images/15.png" alt="Simple preview" class="screenshot">
+
+            <h4>▸ Whole outfit (cycle preview)</h4>
+            <p>If you select the <b>outfit header</b> (e.g., "Outfit 1"), you can <b>cycle through all steps of that outfit in-game</b> using hotkeys:</p>
+            <ul>
+                <li><b>Ctrl + Z</b> — next step.</li>
+                <li><b>Ctrl + X</b> — previous step.</li>
+            </ul>
+            <img src="images/16.png" alt="Cycle preview" class="screenshot">
+            <div class="tip"><strong>Tip:</strong> cycle preview is especially handy when you want to quickly walk through all destruction stages of an outfit and check that transitions look natural.</div>
+
+            <h3>🔄 Automatic mode switching</h3>
+            <p>If preview is active, clicking in the left list <b>auto-updates</b> it:</p>
+            <ul>
+                <li>Clicked a step → switched to simple preview (one step).</li>
+                <li>Clicked an outfit header → switched to cycle preview (hotkey cycling).</li>
+            </ul>
+            <p>So you don't need to close the window or restart the game — just click different steps and see the result.</p>
         </div>
 
         <div class="card">
@@ -491,8 +626,6 @@
 
     // Автоопределение языка при загрузке
     (function init() {
-        document.getElementById('year').textContent = new Date().getFullYear();
-
         const saved = localStorage.getItem('lang');
         if (saved) {
             setLang(saved);
@@ -502,6 +635,9 @@
         }
     })();
 </script>
+
+</body>
+</html>
 
 </body>
 </html>
