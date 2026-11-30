@@ -11,6 +11,7 @@ import glob
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+import preset_manager
 import health_system 
 import merger
 import randomizer
@@ -305,7 +306,8 @@ def load_selected_ini(event=None):
                 in_constants = (line.lower() == "[constants]")
                 continue
             if in_constants and line.startswith("global persist"):
-                saved_presets.append(line)
+                clean_line = re.sub(r'^global\s+persist\s*', '', line, flags=re.IGNORECASE).strip()
+                saved_presets.append(clean_line)
         
         if saved_presets:
             for preset in saved_presets:
@@ -330,10 +332,20 @@ def save_step_preset_1():
     try:
         with open("step_data.json", "w", encoding="utf-8") as f:
             json.dump(active_presets_step1, f, indent=4, ensure_ascii=False)
+        
+        # --- ДОБАВЛЕНО: запоминаем конкретный .ini, из которого взяты переменные ---
+        idx = ini_combobox.current()
+        if 0 <= idx < len(found_ini_paths):
+            update_config("target_ini_path", found_ini_paths[idx])
+        else:
+            update_config("target_ini_path", "")
+        # -------------------------------------------------------------------------
+
         messagebox.showinfo(L.get("msg_success", "Успех"), L.get("msg_vars_saved", "Сохранено {} переменных!").format(len(active_presets_step1)))
         load_variables_from_step_data()
     except Exception as e:
         messagebox.showerror(L.get("msg_error", "Ошибка"), L.get("msg_error_generic", "Error: {}").format(e))
+
 
 # ==========================================
 # ВКЛАДКА 2
@@ -354,22 +366,20 @@ def init_tab2():
     except Exception:
         log_tab2(L.get("msg_step_data_missing", "Ошибка: step_data.json не найден."))
         
-def detect_namespace(mod_dir):
-    """Ищет строку namespace в INI-файлах мода и возвращает её, если находит."""
-    if not mod_dir: return None
-    for root, _, files in os.walk(mod_dir):
-        for file in files:
-            if file.endswith('.ini') and not file.startswith('DISABLED_'):
-                try:
-                    with open(os.path.join(root, file), 'r', encoding='utf-8') as f:
-                        for line in f:
-                            # Ищем строку вида namespace = XXX или namespace=XXX
-                            match = re.search(r'^\s*namespace\s*=\s*(.+?)\s*$', line, re.IGNORECASE)
-                            if match:
-                                return match.group(1).strip()
-                except Exception:
-                    continue
+def detect_namespace(ini_path):
+    """Ищет строку namespace строго в указанном INI-файле и возвращает её."""
+    if not ini_path or not os.path.isfile(ini_path):
+        return None
+    try:
+        with open(ini_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                match = re.search(r'^\s*namespace\s*=\s*(.+?)\s*$', line, re.IGNORECASE)
+                if match:
+                    return match.group(1).strip()
+    except Exception:
+        pass
     return None
+
     
 def save_step_2():
     global current_step_num, outfit_buffer
@@ -387,7 +397,12 @@ def save_step_2():
     mod_folder_name = os.path.basename(os.path.normpath(mod_path)).lower() if mod_path else ""
     
     # Пытаемся найти namespace
-    namespace = detect_namespace(mod_path)
+    # Берем путь к конкретному .ini, выбранному на Шаге 1
+    target_ini = load_config("target_ini_path")
+    
+    # Пытаемся найти namespace строго в этом файле
+    namespace = detect_namespace(target_ini)
+
     if namespace:
         log_tab2(L.get("log_namespace_found", "[!] Namespace found: {}. Filtering by it.").format(namespace))
     
@@ -438,7 +453,107 @@ def save_step_2():
     log_tab2(L.get("log_step_saved", "Step {} saved to memory.").format(current_step_num))
     current_step_num += 1
     lbl_status_2.config(text=L.get("status_outfit", "Создан и обрабатывается outfit{}.txt (Шагов: {})").format(current_outfit_num, current_step_num - 1))
-    
+def undo_last_step():
+    """Отменяет последний сохранённый шаг (снимает блок с конца буфера)."""
+    global current_step_num, outfit_buffer
+
+    if not outfit_buffer:
+        messagebox.showinfo(
+            L.get("msg_info", "Информация"),
+            L.get("msg_no_steps_to_undo", "Нет шагов для отмены.")
+        )
+        return
+
+    # Снимаем строки с конца, пока не наткнёмся на маркер шага (строка с числом)
+    while outfit_buffer:
+        last = outfit_buffer.pop()
+        if last.strip().isdigit():
+            current_step_num = max(1, current_step_num - 1)
+            break
+
+    steps_count = current_step_num - 1
+    log_tab2(L.get("log_step_undone", "Undone last step. Remaining steps: {}").format(steps_count))
+    lbl_status_2.config(text=L.get(
+        "status_outfit",
+        "Создан и обрабатывается outfit{}.txt (Шагов: {})"
+    ).format(current_outfit_num, steps_count))
+
+    # Подсказка, если файл уже был сохранён через «Готово»
+    saved_file = os.path.join(mod_path, f"outfit{current_outfit_num}.txt") if mod_path else None
+    if saved_file and os.path.exists(saved_file):
+        log_tab2(L.get(
+            "log_undo_hint_finish",
+            "  Note: outfit{}.txt was already saved. Press Finish again to update it."
+        ).format(current_outfit_num))
+def clean_unused_variables():
+    """Чистит неиспользуемые переменные во ВСЕХ outfit{N}.txt по общему набору."""
+    if not mod_path:
+        messagebox.showerror(L.get("msg_error", "Ошибка"), L.get("msg_mod_path_not_found", "Путь к моду не найден."))
+        return
+
+    try:
+        outfit_files = sorted(
+            [f for f in os.listdir(mod_path) if re.match(r'^outfit\d+\.txt$', f)],
+            key=lambda x: int(re.search(r'outfit(\d+)\.txt', x).group(1))
+        )
+
+        if not outfit_files:
+            messagebox.showwarning(
+                L.get("msg_warning", "Внимание"),
+                L.get("msg_no_outfit_files", "Нет файлов outfit{N}.txt. Сначала создайте хотя бы один костюм.")
+            )
+            return
+
+        # Считаем ОБЩИЙ набор изменяющихся переменных по всем костюмам
+        global_changed = collect_global_changed_vars()
+        allowed = set(global_changed)
+        log_tab2(L.get("log_cleanup_start", "=== Cleaning unused variables (shared reference) ==="))
+        log_tab2(L.get("log_cleanup_shared_info", "Shared changing variables across all outfits: {}").format(len(allowed)))
+
+        total_files_cleaned = 0
+        total_vars_removed = 0
+
+        for outfit_file in outfit_files:
+            file_path = os.path.join(mod_path, outfit_file)
+            try:
+                removed_count = 0
+                temp_file = file_path + ".tmp"
+                with open(file_path, 'r', encoding='utf-8') as fin, open(temp_file, 'w', encoding='utf-8') as fout:
+                    for line in fin:
+                        line_rstripped = line.rstrip('\n')
+                        if line_rstripped.startswith('$'):
+                            var = line_rstripped.split()[0]
+                            if var in allowed:
+                                fout.write(line)
+                            else:
+                                removed_count += 1
+                        else:
+                            fout.write(line)
+
+                os.replace(temp_file, file_path)
+
+                if removed_count > 0:
+                    log_tab2(L.get("log_cleanup_file", "  {} — removed {} variables").format(outfit_file, removed_count))
+                    total_files_cleaned += 1
+                    total_vars_removed += removed_count
+                else:
+                    log_tab2(L.get("log_cleanup_no_change", "  {} — no unused variables").format(outfit_file))
+
+            except Exception as e:
+                log_tab2(L.get("log_cleanup_error", "  Error in {}: {}").format(outfit_file, e))
+
+        # Перезаписываем reference общим набором
+        write_reference_file(global_changed)
+
+        messagebox.showinfo(
+            L.get("msg_success", "Успех"),
+            L.get("msg_cleanup_done", "Cleaned {} files, removed {} variables")
+                .format(total_files_cleaned, total_vars_removed)
+        )
+
+    except Exception as e:
+        messagebox.showerror(L.get("msg_error", "Ошибка"), L.get("msg_error_generic", "Error: {}").format(e))
+        
 def finish_outfit():
     global outfit_buffer, current_outfit_num
     if not outfit_buffer:
@@ -451,7 +566,7 @@ def finish_outfit():
     outfit_file = os.path.join(mod_path, "outfit.txt")
     with open(outfit_file, "w", encoding="utf-8") as f:
         f.write("\n".join(outfit_buffer) + "\n")
-        
+
     log_tab2(L.get("log_outfit_created", "outfit.txt file created..."))
 
     try:
@@ -459,41 +574,27 @@ def finish_outfit():
         var_dicts = build_variable_dicts_2(sections)
         changed_vars = find_changed_variables_2(var_dicts)
 
-        ref_file = os.path.join(mod_path, "reference.txt")
-        with open(ref_file, 'w', encoding='utf-8') as f:
-            for var in changed_vars: f.write(var + '\n')
-                
         all_vars_count = len(var_dicts[0]) if var_dicts else 0
         changed_count = len(changed_vars)
-        
         log_tab2(L.get("log_analysis", "Analysis: found {} variables, {} changing.").format(all_vars_count, changed_count))
-        
-        if all_vars_count > changed_count:
-            ans = messagebox.askyesno(L.get("msg_clean_title", "Очистка"), L.get("msg_clean_text", "Найдены неиспользуемые переменные ({} шт).\nОчистить их?").format(all_vars_count - changed_count))
-            if ans:
-                allowed = set(changed_vars)
-                clean_file = os.path.join(mod_path, f"outfit{current_outfit_num}.txt")
-                with open(outfit_file, 'r', encoding='utf-8') as fin, open(clean_file, 'w', encoding='utf-8') as fout:
-                    for line in fin:
-                        line = line.rstrip('\n')
-                        if line.startswith('$'):
-                            if line.split()[0] in allowed: fout.write(line + '\n')
-                        else: fout.write(line + '\n')
-                log_tab2(L.get("log_cleaned_saved", "Cleaned! Saved to outfit{}.txt").format(current_outfit_num))
-            else:
-                final_file = os.path.join(mod_path, f"outfit{current_outfit_num}.txt")
-                shutil.copy(outfit_file, final_file)
-                log_tab2(L.get("log_saved_uncleaned", "Saved without cleanup to outfit{}.txt").format(current_outfit_num))
-        else:
-            final_file = os.path.join(mod_path, f"outfit{current_outfit_num}.txt")
-            shutil.copy(outfit_file, final_file)
-            log_tab2(L.get("log_saved_to", "Saved to outfit{}.txt").format(current_outfit_num))
 
-        messagebox.showinfo(L.get("msg_success", "Успех"), L.get("msg_outfit_finished", "Костюм outfit{}.txt успешно завершен!").format(current_outfit_num))
-        
+        # Сохраняем как есть
+        final_file = os.path.join(mod_path, f"outfit{current_outfit_num}.txt")
+        shutil.copy(outfit_file, final_file)
+        log_tab2(L.get("log_saved_to", "Saved to outfit{}.txt").format(current_outfit_num))
+
+        # Общий reference по всем существующим outfit
+        global_changed = collect_global_changed_vars()
+        write_reference_file(global_changed)
+
+        messagebox.showinfo(
+            L.get("msg_success", "Успех"),
+            L.get("msg_outfit_finished", "Костюм outfit{}.txt успешно завершен!").format(current_outfit_num)
+        )
+
     except Exception as e:
         messagebox.showerror(L.get("msg_error", "Ошибка"), L.get("msg_error_generic", "Error: {}").format(e))
-
+        
 def next_outfit():
     global current_outfit_num, current_step_num, outfit_buffer
     current_outfit_num += 1
@@ -507,6 +608,17 @@ def reset_outfit_session():
     current_outfit_num = 1
     current_step_num = 1
     outfit_buffer.clear()
+
+    # Очищаем reference.txt, чтобы новый мод не унаследовал старый набор переменных
+    if mod_path:
+        ref_file = os.path.join(mod_path, "reference.txt")
+        if os.path.exists(ref_file):
+            try:
+                os.remove(ref_file)
+                log_tab2(L.get("log_reference_cleared", "reference.txt cleared for a new mod session."))
+            except Exception as e:
+                log_tab2(L.get("log_reference_clear_error", "Failed to clear reference.txt: {}").format(e))
+
     log_tab2(L.get("log_session_cleared", "--- СЕССИЯ ОЧИЩЕНА. МОЖНО НАЧИНАТЬ НОВЫЙ МОД ---"))
     lbl_status_2.config(text=L.get("status_outfit", "Создан и обрабатывается outfit{}.txt (Шагов: {})").format(current_outfit_num, 0))
 
@@ -542,7 +654,71 @@ def find_changed_variables_2(vars_list):
         values = [d.get(key) for d in vars_list]
         if any(v != values[0] for v in values): changed.append(key)
     return changed
+def collect_global_changed_vars():
+    """Возвращает set переменных, которые меняются хотя бы в одном outfitN.txt."""
+    if not mod_path:
+        return set()
+    try:
+        outfit_files = sorted(
+            [f for f in os.listdir(mod_path) if re.match(r'^outfit\d+\.txt$', f)],
+            key=lambda x: int(re.search(r'outfit(\d+)\.txt', x).group(1))
+        )
+    except Exception:
+        return set()
 
+    global_changed = set()
+    for outfit_file in outfit_files:
+        file_path = os.path.join(mod_path, outfit_file)
+        try:
+            sections = parse_sections_2(file_path)
+            var_dicts = build_variable_dicts_2(sections)
+            if not var_dicts:
+                continue
+            changed = find_changed_variables_2(var_dicts)
+            global_changed.update(changed)
+        except Exception:
+            continue
+    return global_changed
+
+
+def write_reference_file(global_changed):
+    """Перезаписывает reference.txt объединённым набором переменных."""
+    if not mod_path:
+        return
+    ref_file = os.path.join(mod_path, "reference.txt")
+    try:
+        with open(ref_file, 'w', encoding='utf-8') as f:
+            for var in sorted(global_changed):
+                f.write(var + '\n')
+        log_tab2(L.get("log_reference_written", "reference.txt updated: {} variables").format(len(global_changed)))
+    except Exception as e:
+        log_tab2(L.get("log_reference_error", "Error writing reference.txt: {}").format(e))
+        
+def open_preset_manager():
+    if not mod_dir_global:
+        messagebox.showerror(L.get("msg_error", "Ошибка"), L.get("msg_mod_path_not_found", "Путь к моду не найден."))
+        return
+    ini_rel = ini_combobox.get() if ini_combobox['values'] else ""
+    ini_abs = os.path.join(mod_dir_global, ini_rel) if ini_rel else ""
+    if ini_abs and not os.path.exists(ini_abs):
+        ini_abs = ""
+
+    def _refresh_reference():
+        # Пересчитываем reference.txt по всем outfit файлам
+        try:
+            global_changed = collect_global_changed_vars()
+            write_reference_file(global_changed)
+        except Exception as e:
+            log_tab2(f"[WARN] reference.txt update failed: {e}")
+
+    preset_manager.open_window(
+        parent=root,
+        mod_path=mod_dir_global,
+        ini_file_path=ini_abs,
+        log_func=log_tab2,
+        L=L,
+        on_after_save_cb=_refresh_reference,
+    )        
 # ==========================================
 # ВКЛАДКА 3
 # ==========================================
@@ -908,14 +1084,19 @@ chk_ignore = tk.Checkbutton(tab2, text=L.get("ignore_paths_chk", "Игнорир
 chk_ignore.pack(pady=5)
 # ---------------------
 
-tk.Button(tab2, text=L.get("save_step_btn", "СОХРАНИТЬ ШАГ"), command=save_step_2, bg="#e1f5fe", font=("Arial", 11)).pack(pady=10, ipadx=20, ipady=5)
-tk.Button(tab2, text=L.get("finish_btn", "ГОТОВО"), command=finish_outfit, bg="#c8e6c9", font=("Arial", 11)).pack(pady=10, ipadx=20, ipady=5)
+frame_action_1 = tk.Frame(tab2); frame_action_1.pack(pady=10)
+tk.Button(frame_action_1, text=L.get("save_step_btn", "СОХРАНИТЬ ШАГ"), command=save_step_2, bg="#e1f5fe", font=("Arial", 11)).pack(side=tk.LEFT, padx=5, ipadx=20, ipady=5)
+tk.Button(frame_action_1, text=L.get("undo_step_btn", "ОТМЕНИТЬ ШАГ"), command=undo_last_step, bg="#ffcc80", font=("Arial", 11)).pack(side=tk.LEFT, padx=5, ipadx=15, ipady=5)
+
+frame_action_2 = tk.Frame(tab2); frame_action_2.pack(pady=10)
+tk.Button(frame_action_2, text=L.get("finish_btn", "ГОТОВО"), command=finish_outfit, bg="#c8e6c9", font=("Arial", 11)).pack(side=tk.LEFT, padx=5, ipadx=20, ipady=5)
+tk.Button(frame_action_2, text=L.get("clean_vars_btn", "ОЧИСТИТЬ ПЕРЕМЕННЫЕ"), command=clean_unused_variables, bg="#b3e5fc", font=("Arial", 10)).pack(side=tk.LEFT, padx=5, ipadx=10, ipady=5)
 
 frame_bottom_2 = tk.Frame(tab2); frame_bottom_2.pack(pady=10)
 tk.Button(frame_bottom_2, text=L.get("new_outfit_btn", "Создать ЕЩЁ КОСТЮМ"), command=next_outfit).pack(side=tk.LEFT, padx=10)
 tk.Button(frame_bottom_2, text=L.get("reset_session_btn", "Очистить сессию (Новый мод)"), command=reset_outfit_session, bg="#ffcdd2").pack(side=tk.LEFT, padx=10)
 tk.Button(frame_bottom_2, text=L.get("goto_tab3_btn", "Перейти к обработке >>"), command=lambda: main_notebook.select(2)).pack(side=tk.LEFT, padx=10)
-
+tk.Button(frame_bottom_2, text=L.get("preset_btn_open", "Управление пресетами"), command=open_preset_manager, bg="#fff9c4").pack(side=tk.LEFT, padx=10)
 console_2 = tk.Text(tab2, height=12, width=80, state=tk.DISABLED, bg="#f5f5f5")
 console_2.pack(pady=10, padx=20)
 
