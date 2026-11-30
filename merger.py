@@ -104,6 +104,11 @@ def find_health_block(present_lines):
 
 def process_source(fname):
     lines = read_file(fname)
+    namespace_line = None
+    for line in lines:
+        if line.strip().lower().startswith('namespace'):
+            namespace_line = line
+            break    
     sections = split_sections(lines)
 
     # Собираем ВСЕ секции [Constants], если их несколько
@@ -157,6 +162,7 @@ def process_source(fname):
         'preserve':     preserve,
         'health_missing': health_missing,
         'has_swapvar':  has_swapvar,
+        'namespace_line': namespace_line,        
     }
 
 
@@ -259,7 +265,7 @@ def process_merge(mod_dir, sources, out_name, swapset_var, key, back_key, log_fu
         # --- [KeySwapset] ---
         keyswapset = [
             "\n[KeySwapset]\n",
-            "condition = $active == 1\n",
+            "condition = $active => 1\n",
             f"key = {key}\n",
             f"back = {back_key}\n",
             "type = cycle\n",
@@ -283,6 +289,20 @@ def process_merge(mod_dir, sources, out_name, swapset_var, key, back_key, log_fu
 
         # --- Сборка ---
         output = []
+        
+        # Добавляем namespace из базового файла в самое начало
+        if base['namespace_line']:
+            output.append(base['namespace_line'])
+            if not base['namespace_line'].endswith('\n'):
+                output.append('\n')
+            output.append('\n') # Пустая строка для красоты
+            log_func(f"  [+] Сохранен namespace: {base['namespace_line'].strip()}")
+            
+        # Проверяем, нет ли конфликтов namespace в других файлах
+        for i, data in enumerate(sources_data[1:], 2):
+            if data['namespace_line'] and data['namespace_line'] != base['namespace_line']:
+                log_func(f"  ⚠ Внимание! Source {i} ({data['filename']}) имеет другой namespace: {data['namespace_line'].strip()}")
+
         output.extend(merged_const)
         output.extend(keyswapset)
         output.extend(merged_present)
