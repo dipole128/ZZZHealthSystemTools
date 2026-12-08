@@ -196,6 +196,10 @@ def process_ini_file(mod_dir, target_file, char_name, log_func=print, L=None):
         base_name_only = os.path.basename(target_file)
         backup_name = os.path.join(dir_name, f"DISABLED_{base_name_only}")
         
+        # Защита от перезаписи существующего бэкапа
+        while os.path.exists(backup_name):
+            backup_name = os.path.join(dir_name, f"DISABLED_{os.path.basename(backup_name)}")
+            
         shutil.copy2(target_file, backup_name)
         log_func(L.get("log_health_backup_created", "  Backup created: {}").format(backup_name))
         
