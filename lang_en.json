@@ -216,5 +216,7 @@
 	"preset_log_cycle_preview_applied": "Cycle preview applied: Outfit {} ({} steps). Use Ctrl+Z / Ctrl+X in game.",
 	"preset_msg_select_outfit_or_step": "Select an outfit or a step first.",
 	"preset_msg_outfit_empty": "This outfit has no steps to preview.",
-	"preset_log_preview_cleared_structure": "Preview cleared (structure changed). Press ▶ to re-apply."	
+	"preset_log_preview_cleared_structure": "Preview cleared (structure changed). Press ▶ to re-apply.",
+	"msg_folder_self_import": "Cannot import a folder into itself. It looks like you selected a folder that is already inside Mods.\n\nUse an archive or pick a folder from a different location to update the mod.",
+"msg_folder_overwrite": "Folder '{}' already exists in Mods. Replace it?\n\nAll current files in this folder will be deleted."
 }
