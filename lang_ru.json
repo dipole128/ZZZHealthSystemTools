@@ -216,5 +216,7 @@
 	"preset_log_cycle_preview_applied": "Цикл-предпросмотр применён: Костюм {} ({} шагов). Используйте Ctrl+Z / Ctrl+X в игре.",
 	"preset_msg_select_outfit_or_step": "Сначала выберите костюм или шаг.",
 	"preset_msg_outfit_empty": "В этом костюме нет шагов для предпросмотра.",
-	"preset_log_preview_cleared_structure": "Предпросмотр очищен (структура изменилась). Нажмите ▶ для повторного применения."
+	"preset_log_preview_cleared_structure": "Предпросмотр очищен (структура изменилась). Нажмите ▶ для повторного применения.",
+	"msg_folder_self_import": "Cannot import a folder into itself. It looks like you selected a folder that is already inside Mods.\n\nUse an archive or pick a folder from a different location to update the mod.",
+    "msg_folder_overwrite": "Folder '{}' already exists in Mods. Replace it?\n\nAll current files in this folder will be deleted."
 }
