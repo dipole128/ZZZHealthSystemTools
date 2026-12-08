@@ -213,14 +213,10 @@ def handle_select_archive():
         messagebox.showerror(L.get("msg_error", "Ошибка"), L.get("msg_error_generic", "Error: {}").format(e))
         
 def handle_select_folder():
-    # Получаем последний сохраненный путь
     last_dir = load_config("last_import_dir") or ""
-    
-    # Передаем initialdir в диалоговое окно
     source_dir = filedialog.askdirectory(title=L.get("dialog_select_folder", "Select Mod Folder to Copy"), initialdir=last_dir)
     if not source_dir: return
     
-    # Сохраняем родительскую папку (чтобы в следующий раз открылась та же директория)
     update_config("last_import_dir", os.path.dirname(source_dir))
     
     folder_name = os.path.basename(source_dir.rstrip('/\\'))
@@ -228,9 +224,34 @@ def handle_select_folder():
     
     destination_dir = os.path.join(migoto_path, "Mods", folder_name)
     
+    # --- ЗАЩИТА 1: Нельзя импортировать папку саму в себя ---
+    src_abs = os.path.abspath(source_dir)
+    dst_abs = os.path.abspath(destination_dir)
+    
+    if src_abs == dst_abs or src_abs.startswith(dst_abs + os.sep) or dst_abs.startswith(src_abs + os.sep):
+        messagebox.showerror(
+            L.get("msg_error", "Ошибка"),
+            L.get("msg_folder_self_import",
+                  "Нельзя импортировать папку саму в себя. "
+                  "Похоже, вы выбрали папку, которая уже находится в Mods.\n\n"
+                  "Для обновления мода используйте архив или выберите папку из другого места.")
+        )
+        return
+    # --------------------------------------------------------
+    
     try:
+        # --- ЗАЩИТА 2: Спрашиваем подтверждение, если папка уже есть ---
         if os.path.exists(destination_dir):
+            if not messagebox.askyesno(
+                L.get("msg_clean_title", "Подтверждение"),
+                L.get("msg_folder_overwrite",
+                      "Папка '{}' уже существует в Mods. Заменить её?\n\n"
+                      "Все текущие файлы в этой папке будут удалены.").format(folder_name)
+            ):
+                return
             shutil.rmtree(destination_dir)
+        # ---------------------------------------------------------------
+            
         shutil.copytree(source_dir, destination_dir)
         update_config("mod_path", destination_dir)
         reset_outfit_session()
