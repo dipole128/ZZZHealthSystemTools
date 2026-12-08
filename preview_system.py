@@ -1,13 +1,10 @@
-"""
 preview_system.py — управление preview-блоком в INI-файле мода.
 
 Простой preview (Этап 3): дописывает новую секцию [Present] в конец INI
 с выбранными переменными, обёрнутую в маркеры для безопасного удаления.
-
-Логика переключения пресетов по кнопке (F9) будет добавлена сюда же
-отдельной функцией на следующем этапе.
 """
 import os
+import shutil
 
 MARKER_START = "; === PRESET PREVIEW START ==="
 MARKER_END = "; === PRESET PREVIEW END ==="
@@ -31,6 +28,20 @@ def _read_ini(ini_file_path):
 def _write_ini(ini_file_path, content, encoding):
     with open(ini_file_path, 'w', encoding=encoding) as f:
         f.write(content)
+
+
+def _ensure_backup(ini_file_path):
+    """Создает .preview_backup, если его еще нет. Возвращает True при успехе."""
+    backup_path = ini_file_path + ".preview_backup"
+    if os.path.exists(backup_path):
+        return True  # Бэкап уже есть, всё хорошо
+        
+    try:
+        shutil.copy2(ini_file_path, backup_path)
+        return True
+    except Exception as e:
+        print(f"[preview_system] Ошибка создания бэкапа {backup_path}: {e}")
+        return False
 
 
 def _remove_existing_block(content):
@@ -64,8 +75,10 @@ def apply_preview(ini_file_path, step_vars):
     if not ini_file_path or not os.path.exists(ini_file_path):
         return False
     if not step_vars:
-        # Нечего показывать — просто очищаем
         return clear_preview(ini_file_path)
+        
+    # Создаем бэкап
+    _ensure_backup(ini_file_path)
 
     content, enc = _read_ini(ini_file_path)
     if content is None:
@@ -142,6 +155,9 @@ def apply_cycle_preview(ini_file_path, all_steps, key_name=PREVIEW_KEY, back_key
         return False
     if not all_steps:
         return clear_preview(ini_file_path)
+
+    # Создаем бэкап
+    _ensure_backup(ini_file_path)
 
     content, enc = _read_ini(ini_file_path)
     if content is None:
